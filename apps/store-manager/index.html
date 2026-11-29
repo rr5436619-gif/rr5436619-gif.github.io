@@ -81,6 +81,7 @@ td select{min-height:36px;padding:4px 6px;font-size:14px}
   <h1>مدير المتجر الذكي</h1>
   <input id="storeName" aria-label="اسم المتجر">
   <span class="sp"></span>
+  <button class="ghost sm" id="licBadge" style="display:none;color:inherit;border-color:#fff6"></button>
   <span id="saveState">كل البيانات محفوظة</span>
   <button class="red" id="saveBtn">حفظ البيانات</button>
 </header>
@@ -243,6 +244,14 @@ td select{min-height:36px;padding:4px 6px;font-size:14px}
 <p class="note" id="sampleNote">البيانات الحالية أمثلة توضيحية. <button class="ghost sm" id="wipe">ابدأ بمتجر فارغ</button></p>
 <p class="note" style="margin-top:30px">مدير المتجر الذكي — Sonne Apps · © 2026 Rabie Al Mehtar. جميع الحقوق محفوظة. <a href="https://buy.polar.sh/polar_cl_q4gXWEnbMdWXen1ZRxhZu6CPSfC9WYWFgkIEm3ggWcl" target="_blank" rel="noopener">اشترِ الترخيص (49 $)</a></p>
 </main>
+<div id="lic" style="position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;padding:16px;z-index:30"><div class="box" style="max-width:460px;width:100%">
+  <h3 style="margin-top:0" id="licT">تفعيل مدير المتجر الذكي</h3>
+  <p id="licP">انتهت فترة التجربة المجانية. بياناتك محفوظة في هذا المتصفح. اشترِ كود التفعيل ثم أدخله هنا.</p>
+  <p class="note">بعد الدفع يصلك بريد من Polar. اضغط فيه على View order لترى الكود، ثم انسخه هنا.</p>
+  <div class="row"><input id="licKey" placeholder="STORE-…" style="flex:1"><button id="licBtn">تفعيل</button></div>
+  <div id="licMsg" class="note" style="margin-top:6px;color:var(--red)"></div>
+  <div class="row" style="margin-top:12px"><a class="btn red" id="licBuy" target="_blank" rel="noopener">اشترِ الآن (49 $)</a><button class="ghost" id="licClose" style="display:none">لاحقًا</button></div>
+</div></div>
 <div id="modal"><div class="box"><pre id="mdT" class="out" style="font-family:inherit"></pre><div class="row" style="margin-top:10px"><button id="mdCopy">نسخ</button><button class="ghost" id="mdClose">إغلاق</button></div></div></div>
 
 <script id="st" type="application/json" data-own>null</script>
@@ -358,6 +367,7 @@ function snap(){
 }
 function aiErr(e){return e?.code==='rate_limited'?'تم الوصول إلى حد الاستخدام مؤقتًا. حاول بعد دقائق.':e?.code==='not_granted'?'لم يتم السماح للصفحة باستخدام الذكاء الاصطناعي.':'تعذر الاتصال بالذكاء الاصطناعي. حاول مرة أخرى.'}
 async function ask(task,out){
+  if(SELLMODE&&licState().s==='exp'){licUI(true);return}
   if(!AI){out.textContent='الذكاء الاصطناعي غير متاح في هذا العرض. افتح التطبيق داخل Claude.';return}
   out.textContent='المدير يفكر…'; out.classList.add('busy');
   try{const r=await AI(SYS+'\n\nبيانات المتجر الحالية:\n'+snap()+'\n\nالمهمة:\n'+task,{cache:false,modelTier:'default',tools:TOOLS,onText:({text})=>out.textContent=text}); out.textContent=r.text}
@@ -375,7 +385,7 @@ const TOOLS=[
 function renderChat(){const el=$('#chat');el.innerHTML=S.chat.slice(-30).map(m=>`<div class="msg ${m.r}">${esc(m.t)}</div>`).join('')||'<div class="note">اطلب تقريرًا أو قرارًا، أو استخدم الأزرار أعلاه.</div>';el.scrollTop=el.scrollHeight}
 let chatBusy=false;
 async function chat(q){
-  if(!q||chatBusy)return; if(!AI){S.chat.push({r:'a',t:'الذكاء الاصطناعي غير متاح في هذا العرض.'});renderChat();return}
+  if(!q||chatBusy)return; if(SELLMODE&&licState().s==='exp'){licUI(true);return} if(!AI){S.chat.push({r:'a',t:'الذكاء الاصطناعي غير متاح في هذا العرض.'});renderChat();return}
   chatBusy=true; const hist=S.chat.filter(m=>m.r!=='t').slice(-10).map(m=>(m.r==='u'?'المالك: ':'المدير: ')+m.t).join('\n\n');
   S.chat.push({r:'u',t:q}); const m={r:'a',t:'المدير يفكر…'}; S.chat.push(m); renderChat();
   const el=$('#chat').lastElementChild;
@@ -446,6 +456,30 @@ function keyAI(){let k='';try{k=localStorage.getItem('ssm_key')||''}catch(e){}if
       msgs.push({role:'user',content:uses.map(u=>{let c,err=false;try{c=JSON.stringify(tl.find(t=>t.name===u.name).execute(u.input))}catch(e){c=String(e.message||e);err=true}return{type:'tool_result',tool_use_id:u.id,content:c,is_error:err}})})}
     return{text:'انتهت المحاولات.'}}}
 $('#keyBtn').onclick=()=>{const v=$('#keyIn').value.trim();try{localStorage.setItem('ssm_key',v)}catch(e){}$('#keyIn').value='';AI=keyAI();document.body.classList.toggle('ai-off',!AI);$('#aiNote').textContent=AI?'المدير الذكي جاهز.':'لم يُحفظ مفتاح.'};
+/* ---------- الترخيص (نسخة البيع فقط) ---------- */
+const LIC={days:7,org:'1f421f53-8933-4f0c-8958-b93486fba166',buy:'https://buy.polar.sh/polar_cl_q4gXWEnbMdWXen1ZRxhZu6CPSfC9WYWFgkIEm3ggWcl'};
+let L=null, SELLMODE=false;
+const saveL=()=>{try{localStorage.setItem('ssm_lic',JSON.stringify(L))}catch(e){}};
+function licLoad(){try{L=JSON.parse(localStorage.getItem('ssm_lic'))}catch(e){}if(!L){L={start:Date.now(),key:'',act:'',ok:false,last:0,dev:uid('d')};saveL()}}
+function licState(){if(L.ok)return{s:'ok',t:'مفعّل'};const left=LIC.days-Math.floor((Date.now()-L.start)/864e5);return left>0?{s:'trial',t:'تجربة مجانية: باقي '+left+(left===1?' يوم':' أيام')}:{s:'exp',t:'انتهت التجربة'}}
+function licUI(force){if(!SELLMODE)return;const st=licState(),b=$('#licBadge');b.style.display='';b.textContent=st.t;
+  const show=force||st.s==='exp';$('#lic').style.display=show?'flex':'none';$('#licClose').style.display=st.s==='exp'?'none':'';
+  $('#licT').textContent=st.s==='exp'?'انتهت التجربة المجانية':'تفعيل مدير المتجر الذكي';$('#licP').style.display=st.s==='exp'?'':'none'}
+async function polar(path,body){const r=await fetch('https://api.polar.sh/v1/customer-portal/license-keys/'+path,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(body)});let j={};try{j=await r.json()}catch(e){}return{st:r.status,j}}
+async function activate(){const key=$('#licKey').value.trim(),out=$('#licMsg');if(!key){out.textContent='أدخل الكود أولًا';return}
+  out.textContent='جارٍ التحقق…';
+  try{let act='';const a=await polar('activate',{key,organization_id:LIC.org,label:'Store '+L.dev});
+    if(a.st===200||a.st===201)act=a.j.id||'';
+    else if(a.st===403){const d=JSON.stringify(a.j);if(/limit/i.test(d)){out.textContent='هذا الكود مستعمل من قبل على جهاز آخر.';return}if(!/not.*(require|support)|does not/i.test(d)){out.textContent='الكود غير صالح.';return}}
+    else{out.textContent='الكود غير صحيح. انسخه كما هو من رسالة Polar.';return}
+    const v=await polar('validate',Object.assign({key,organization_id:LIC.org},act?{activation_id:act}:{}));
+    if(v.st===200&&v.j.status==='granted'){Object.assign(L,{key,act,ok:true,last:Date.now()});saveL();out.textContent='';licUI()}
+    else out.textContent='الكود غير فعّال (ربما أُلغي الشراء).'}
+  catch(e){out.textContent='تعذّر الاتصال بالإنترنت. حاول مرة أخرى.'}}
+async function recheck(){if(!L.ok||!L.key||Date.now()-L.last<7*864e5)return;
+  try{const v=await polar('validate',Object.assign({key:L.key,organization_id:LIC.org},L.act?{activation_id:L.act}:{}));
+    if(v.st===200&&v.j.status==='granted')L.last=Date.now();else if(v.st===404||(v.st===200&&v.j.status!=='granted'))L.ok=false;saveL();licUI()}catch(e){}}
+$('#licBuy').href=LIC.buy;$('#licBtn').onclick=activate;$('#licClose').onclick=()=>$('#lic').style.display='none';$('#licBadge').onclick=()=>licUI(true);
 async function save(){
   const b=$('#saveBtn');
   try{localStorage.setItem('ssm',JSON.stringify(S))}catch(e){}
@@ -466,7 +500,7 @@ addEventListener('hashchange',route);
 new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document.body,{childList:true,subtree:true});
 route(); render();
 const use=n=>window.claude?.use?Promise.race([window.claude.use(n).catch(()=>null),new Promise(r=>setTimeout(()=>r(null),11000))]):Promise.resolve(null);
-use('sample').then(s=>{AI=s||keyAI();document.body.classList.toggle('ai-off',!AI);if(!s)$('#keyBox').style.display='';if(!AI)$('#aiNote').textContent='لتشغيل المدير الذكي أضف مفتاح API من صفحة الإعدادات.'});
+use('sample').then(s=>{if(!s){SELLMODE=true;licLoad();licUI();recheck()}AI=s||keyAI();document.body.classList.toggle('ai-off',!AI);if(!s)$('#keyBox').style.display='';if(!AI)$('#aiNote').textContent='لتشغيل المدير الذكي أضف مفتاح API من صفحة الإعدادات.'});
 use('artifact').then(a=>{ART=a});
 }
 </script>
