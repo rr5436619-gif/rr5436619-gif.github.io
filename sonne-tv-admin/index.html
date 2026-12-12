@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sonne TV – لوحة التحكم</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--bg:#0b0f17;--card:#141b2b;--line:#243049;--text:#eef2f8;--muted:#93a0b8;--gold:#F5B800;--red:#e5484d;--green:#30a46c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI",Tahoma,Arial,sans-serif;font-size:15px}
+header{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+header h1{font-size:22px;margin:0}header h1 span{color:var(--gold)}
+header .sp{flex:1}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav button,.btn{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer;font:inherit}
+nav button.on{background:var(--gold);color:#0b0f17;border-color:var(--gold);font-weight:700}
+.btn.pri{background:var(--gold);color:#0b0f17;border-color:var(--gold);font-weight:700}
+.btn.danger{color:var(--red)}
+main{max-width:1200px;margin:0 auto;padding:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.kpi .v{font-size:34px;font-weight:800;margin-top:6px}.kpi .l{color:var(--muted)}
+.kpi.live .v{color:var(--green)}
+h2{font-size:18px;margin:22px 0 10px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right}
+th{color:var(--muted);font-weight:600}
+td.n{text-align:left;font-variant-numeric:tabular-nums}
+.bars{display:flex;align-items:flex-end;gap:4px;height:160px;padding-top:10px}
+.bars div{flex:1;background:var(--gold);border-radius:4px 4px 0 0;min-height:2px;position:relative}
+.bars div:hover::after{content:attr(data-t);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:#000;padding:3px 6px;border-radius:6px;font-size:12px;white-space:nowrap}
+.bar{height:8px;background:var(--gold);border-radius:4px}
+label{display:block;color:var(--muted);margin:10px 0 4px}
+input,textarea,select{width:100%;background:#0f1522;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px;font:inherit}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.ad{display:flex;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:10px 0}
+.ad img{height:48px;max-width:120px;object-fit:contain;border-radius:6px;background:#000}
+.ad .x{flex:1}.ad .x b{display:block}.ad .x small{color:var(--muted)}
+.pill{font-size:12px;padding:2px 8px;border-radius:20px;border:1px solid var(--line)}
+.pill.on{color:var(--green);border-color:var(--green)}
+.hide{display:none!important}
+#login{max-width:380px;margin:80px auto}
+.note{color:var(--muted);font-size:13px;margin-top:8px}
+#msg{position:fixed;bottom:20px;left:20px;background:var(--gold);color:#0b0f17;padding:10px 16px;border-radius:10px;font-weight:700;display:none;z-index:9}
+</style>
+</head>
+<body>
+<header>
+  <h1>Sonne <span>TV</span> · لوحة التحكم</h1>
+  <div class="sp"></div>
+  <nav id="nav" class="hide">
+    <button data-p="stats" class="on">📊 الإحصاءات</button>
+    <button data-p="ads">📢 الإعلانات</button>
+    <button data-p="channel">📺 قناتي</button>
+    <button data-p="creators">⭐ قنوات المؤثرين</button>
+    <button id="bOut">خروج</button>
+  </nav>
+</header>
+
+<main>
+  <div id="login" class="card">
+    <h2 style="margin-top:0">تسجيل الدخول</h2>
+    <label>البريد الإلكتروني</label><input id="lEmail" type="email" dir="ltr" value="rabihalmehtar33@gmail.com">
+    <label>كلمة المرور</label><input id="lPass" type="password" dir="ltr">
+    <div class="row"><button class="btn pri" id="bLogin">دخول</button></div>
+    <div class="note" id="lErr"></div>
+  </div>
+
+  <section id="p-stats" class="hide">
+    <div class="row" style="margin-top:0">
+      <span>الفترة:</span>
+      <select id="days" style="width:auto"><option value="1">اليوم</option><option value="7">7 أيام</option><option value="30" selected>30 يوماً</option><option value="90">90 يوماً</option></select>
+      <button class="btn" id="bRefresh">↻ تحديث</button>
+      <span class="note" id="upd"></span>
+    </div>
+    <div class="grid" style="margin-top:14px">
+      <div class="card kpi live"><div class="l">🟢 يشاهدون الآن</div><div class="v" id="kLive">–</div></div>
+      <div class="card kpi"><div class="l">مشاهدون اليوم</div><div class="v" id="kToday">–</div></div>
+      <div class="card kpi"><div class="l">مشاهدون في الفترة</div><div class="v" id="kPeriod">–</div></div>
+      <div class="card kpi"><div class="l">ساعات المشاهدة في الفترة</div><div class="v" id="kHours">–</div></div>
+    </div>
+    <h2>المشاهدون يومياً</h2>
+    <div class="card"><div class="bars" id="daily"></div></div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr))">
+      <div><h2>🌍 الدول</h2><div class="card"><table id="tCountries"></table></div></div>
+      <div><h2>🏙️ المدن</h2><div class="card"><table id="tCities"></table></div></div>
+      <div><h2>📺 القنوات الأكثر مشاهدة</h2><div class="card"><table id="tChannels"></table></div></div>
+      <div><h2>🟢 القنوات الآن</h2><div class="card"><table id="tLive"></table></div>
+           <h2>الأجهزة</h2><div class="card"><table id="tPlat"></table></div></div>
+    </div>
+    <p class="note">الإحصاء مجهول الهوية: لا نحفظ عنوان IP ولا أسماء. الموقع تقريبي (الدولة والمدينة). البيانات الأقدم من 90 يوماً يمكن حذفها من زر «تنظيف».</p>
+    <button class="btn" id="bClean">🧹 تنظيف البيانات الأقدم من 90 يوماً</button>
+  </section>
+
+  <section id="p-ads" class="hide">
+    <h2 style="margin-top:0">إضافة إعلان</h2>
+    <div class="card">
+      <input type="hidden" id="aId">
+      <label>العنوان (يظهر بخط كبير)</label><input id="aTitle" placeholder="مثلاً: Sonne Bayt – هدايا رمضان والعيد">
+      <label>نص قصير</label><input id="aText" placeholder="مثلاً: الافتتاح 1.1.2027 – توصيل في ألمانيا والنمسا">
+      <label>رابط صورة / شعار (اختياري)</label><input id="aImg" dir="ltr" placeholder="https://…/logo.png">
+      <label>رابط الموقع (للإحصاء والتسجيل فقط)</label><input id="aLink" dir="ltr" placeholder="https://…">
+      <label>الترتيب (رقم أصغر = أولاً)</label><input id="aSort" type="number" value="0" style="width:120px">
+      <div class="row"><button class="btn pri" id="bSaveAd">💾 حفظ الإعلان</button><button class="btn" id="bNewAd">جديد</button></div>
+      <p class="note">يظهر الإعلان أعلى الشاشة في التطبيق مدة 12 ثانية، كل دقيقة ونصف تقريباً، بالتناوب مع الإعلانات الأخرى.</p>
+    </div>
+    <h2>الإعلانات</h2>
+    <div class="card" id="adList"></div>
+  </section>
+
+  <section id="p-channel" class="hide">
+    <h2 style="margin-top:0">قناة Sonne</h2>
+    <div class="card">
+      <div class="row" style="margin-top:0"><label style="margin:0"><input type="checkbox" id="cOn" style="width:auto"> إظهار القناة في التطبيق (أول قناة في القائمة)</label></div>
+      <label>اسم القناة</label><input id="cName" value="قناة Sonne">
+      <label>الفئة</label><input id="cCat" value="قناة Sonne">
+      <label>رابط البث (m3u8) أو رابط يوتيوب</label><input id="cUrl" dir="ltr" placeholder="https://www.youtube.com/watch?v=… أو https://…/index.m3u8">
+      <p class="note">لبث يوتيوب المباشر الدائم من قناتك ضع: https://www.youtube.com/embed/live_stream?channel=معرّف_قناتك&amp;autoplay=1</p>
+      <div class="row"><button class="btn pri" id="bSaveCh">💾 حفظ القناة</button></div>
+    </div>
+    <h2>الشريط الإخباري أسفل الشاشة</h2>
+    <div class="card">
+      <div class="row" style="margin-top:0"><label style="margin:0"><input type="checkbox" id="tOn" style="width:auto"> إظهار الشريط</label></div>
+      <label>النص</label><textarea id="tText" rows="2" placeholder="مثلاً: عروض Sonne Markt هذا الأسبوع…"></textarea>
+      <div class="row"><button class="btn pri" id="bSaveTick">💾 حفظ الشريط</button></div>
+    </div>
+    <p class="note">التغييرات تظهر عند المشاهدين في المرة القادمة التي يفتحون فيها التطبيق.</p>
+  </section>
+
+  <section id="p-creators" class="hide">
+    <h2 style="margin-top:0">إضافة قناة مؤثر</h2>
+    <div class="card">
+      <input type="hidden" id="crId">
+      <label>اسم القناة</label><input id="crName" placeholder="مثلاً: مطبخ أم نورس">
+      <label>رابط قناة يوتيوب أو معرّفها (يبدأ بـ UC) أو رابط قائمة تشغيل</label>
+      <input id="crYt" dir="ltr" placeholder="https://www.youtube.com/channel/UC…">
+      <p class="note">المعرّف موجود في رابط القناة بعد /channel/. إذا كان الرابط بالشكل @الاسم: افتح القناة ← «حول» ← «مشاركة القناة» ← «نسخ معرّف القناة».</p>
+      <label>رابط الشعار (اختياري)</label><input id="crLogo" dir="ltr" placeholder="https://…/logo.png">
+      <label>تاريخ توقيع الاتفاقية</label><input id="crDate" type="date" style="width:auto">
+      <div class="row"><label style="margin:0"><input type="checkbox" id="crOn" style="width:auto" checked> القناة فعّالة</label></div>
+      <div class="row"><button class="btn pri" id="bSaveCr">💾 حفظ القناة</button><button class="btn" id="bNewCr">جديد</button></div>
+      <p class="note">لا تكتب هنا إيميلات أو بيانات شخصية، لأن التطبيق يقرأ هذه القائمة علناً. افتح القناة فقط بعد توقيع الاتفاقية. قبل الحفظ اضغط «تجربة» وتأكد أن الفيديوهات تعمل، لأن بعض القنوات تمنع العرض خارج يوتيوب.</p>
+      <div class="row"><button class="btn" id="bTestCr">▶ تجربة</button></div>
+      <div id="crPrev"></div>
+    </div>
+    <h2>القنوات المؤسِّسة (<span id="crCount">0</span> من 100)</h2>
+    <div class="card" id="crList"></div>
+
+    <h2>حساب نصيب المؤثرين (آخر 30 يوماً)</h2>
+    <div class="card">
+      <label>إيراد الإعلانات الكلي في آخر 30 يوماً (يورو)</label>
+      <input id="crRev" type="number" min="0" step="0.01" value="0" style="width:180px">
+      <div class="row"><button class="btn pri" id="bCalc">احسب</button></div>
+      <p class="note">نصيب كل مؤثر = 50% × الإيراد الكلي × (دقائق المشاهدة على قناته ÷ كل دقائق المشاهدة في التطبيق). يُدفع كل 3 أشهر إذا وصل النصيب إلى 50 يورو أو أكثر.</p>
+      <table id="tShare"></table>
+    </div>
+    <p class="note">ملاحظة: ظهور هذه القنوات داخل تطبيق Fire TV يحتاج تحديثاً واحداً للتطبيق على أمازون. بعد ذلك التحديث، كل قناة تضيفها هنا تظهر للمشاهدين مباشرة بدون تحديث جديد.</p>
+  </section>
+</main>
+<div id="msg"></div>
+
+<script>
+const SUPA_URL = "https://ayftljfqeegsnntftmjw.supabase.co";
+const SUPA_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF5ZnRsamZxZWVnc25udGZ0bWp3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1NjIzNTEsImV4cCI6MjExMjEzODM1MX0.XErURBbBXA7zDQlVGSCs_c3mSzny55GcBWhXVU8FlxM";
+const sb = supabase.createClient(SUPA_URL, SUPA_KEY);
+const $ = id => document.getElementById(id);
+const esc = s => String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function msg(t){ const m=$("msg"); m.textContent=t; m.style.display="block"; clearTimeout(msg.t); msg.t=setTimeout(()=>m.style.display="none",2500); }
+const FLAGS = c => c;
+
+async function start(){
+  const { data:{ session } } = await sb.auth.getSession();
+  if(session){ $("login").classList.add("hide"); $("nav").classList.remove("hide"); show("stats"); }
+  else { $("login").classList.remove("hide"); $("nav").classList.add("hide"); document.querySelectorAll("section").forEach(s=>s.classList.add("hide")); }
+}
+$("bLogin").onclick = async ()=>{
+  $("lErr").textContent="";
+  const { error } = await sb.auth.signInWithPassword({ email:$("lEmail").value.trim(), password:$("lPass").value });
+  if(error) $("lErr").textContent = "خطأ في الدخول: "+error.message; else start();
+};
+$("bOut").onclick = async ()=>{ await sb.auth.signOut(); start(); };
+document.querySelectorAll("#nav button[data-p]").forEach(b=>b.onclick=()=>show(b.dataset.p));
+function show(p){
+  document.querySelectorAll("#nav button[data-p]").forEach(b=>b.classList.toggle("on", b.dataset.p===p));
+  document.querySelectorAll("section").forEach(s=>s.classList.toggle("hide", s.id!=="p-"+p));
+  if(p==="stats") loadStats(); if(p==="ads") loadAds(); if(p==="channel") loadChannel(); if(p==="creators") loadCreators();
+}
+
+/* ---------- الإحصاءات ---------- */
+function table(el, head, rows){
+  const max = Math.max(1, ...rows.map(r=>r[r.length-1]));
+  el.innerHTML = "<tr>"+head.map(h=>"<th>"+h+"</th>").join("")+"<th></th></tr>" + (rows.length? rows.map(r=>"<tr>"+r.map((c,i)=>"<td"+(i===r.length-1?' class="n"':"")+">"+esc(c)+"</td>").join("")+'<td style="width:30%"><div class="bar" style="width:'+(r[r.length-1]/max*100)+'%"></div></td></tr>').join("") : '<tr><td colspan="9" class="note">لا توجد بيانات بعد</td></tr>');
+}
+async function loadStats(){
+  const days = +$("days").value;
+  const { data, error } = await sb.rpc("tv_stats", { days });
+  if(error){ msg("خطأ: "+error.message); return; }
+  const s = data;
+  $("kLive").textContent = s.live; $("kToday").textContent = s.today; $("kPeriod").textContent = s.period;
+  $("kHours").textContent = (s.minutes/60).toFixed(1);
+  const max = Math.max(1, ...s.daily.map(d=>d.n));
+  $("daily").innerHTML = s.daily.length ? s.daily.map(d=>'<div style="height:'+(d.n/max*100)+'%" data-t="'+d.d+': '+d.n+'"></div>').join("") : '<span class="note">لا توجد بيانات بعد</span>';
+  table($("tCountries"), ["الدولة","مشاهدون"], s.countries.map(x=>[x.country, x.n]));
+  table($("tCities"), ["المدينة","الدولة","مشاهدون"], s.cities.map(x=>[x.city, x.country, x.n]));
+  table($("tChannels"), ["القناة","مشاهدون","ساعات"], s.channels.map(x=>[x.channel, x.viewers, +(x.minutes/60).toFixed(1)]));
+  table($("tLive"), ["القناة","الآن"], s.live_channels.map(x=>[x.channel, x.n]));
+  table($("tPlat"), ["الجهاز","مشاهدون"], s.platforms.map(x=>[({firetv:"Fire TV",android:"أندرويد",web:"متصفح"})[x.platform]||x.platform, x.n]));
+  $("upd").textContent = "آخر تحديث: "+new Date().toLocaleTimeString("ar");
+}
+$("bRefresh").onclick = loadStats; $("days").onchange = loadStats;
+setInterval(()=>{ if(!$("p-stats").classList.contains("hide")) loadStats(); }, 60000);
+$("bClean").onclick = async ()=>{ if(!confirm("حذف كل بيانات الإحصاء الأقدم من 90 يوماً؟")) return; const {error}=await sb.rpc("tv_cleanup"); msg(error?("خطأ: "+error.message):"تم التنظيف"); };
+
+/* ---------- الإعلانات ---------- */
+async function loadAds(){
+  const { data, error } = await sb.from("ads").select("*").order("sort").order("id",{ascending:false});
+  if(error){ msg("خطأ: "+error.message); return; }
+  $("adList").innerHTML = data.length ? "" : '<p class="note">لا توجد إعلانات بعد.</p>';
+  data.forEach(a=>{
+    const d = document.createElement("div"); d.className="ad";
+    d.innerHTML = (a.image_url?'<img src="'+esc(a.image_url)+'">':'')+'<div class="x"><b>'+esc(a.title)+'</b><small>'+esc(a.text)+'</small></div>'+
+      '<span class="pill '+(a.active?'on':'')+'">'+(a.active?'ظاهر':'متوقف')+'</span>';
+    const t = document.createElement("button"); t.className="btn"; t.textContent = a.active?"إيقاف":"تشغيل";
+    t.onclick = async ()=>{ await sb.from("ads").update({active:!a.active}).eq("id",a.id); loadAds(); };
+    const e = document.createElement("button"); e.className="btn"; e.textContent="تعديل";
+    e.onclick = ()=>{ $("aId").value=a.id; $("aTitle").value=a.title; $("aText").value=a.text||""; $("aImg").value=a.image_url||""; $("aLink").value=a.link||""; $("aSort").value=a.sort; window.scrollTo(0,0); };
+    const x = document.createElement("button"); x.className="btn danger"; x.textContent="حذف";
+    x.onclick = async ()=>{ if(confirm("حذف الإعلان؟")){ await sb.from("ads").delete().eq("id",a.id); loadAds(); } };
+    d.append(t,e,x); $("adList").appendChild(d);
+  });
+}
+function clearAd(){ ["aId","aTitle","aText","aImg","aLink"].forEach(i=>$(i).value=""); $("aSort").value=0; }
+$("bNewAd").onclick = clearAd;
+$("bSaveAd").onclick = async ()=>{
+  const row = { title:$("aTitle").value.trim(), text:$("aText").value.trim()||null, image_url:$("aImg").value.trim()||null, link:$("aLink").value.trim()||null, sort:+$("aSort").value||0 };
+  if(!row.title){ msg("اكتب عنوان الإعلان"); return; }
+  const id = $("aId").value;
+  const { error } = id ? await sb.from("ads").update(row).eq("id",id) : await sb.from("ads").insert(row);
+  if(error){ msg("خطأ: "+error.message); return; }
+  msg("تم حفظ الإعلان"); clearAd(); loadAds();
+};
+
+/* ---------- قناتي والشريط ---------- */
+function toEmbed(u){
+  const m = u.match(/youtube\.com\/watch\?v=([\w-]{6,})/) || u.match(/youtu\.be\/([\w-]{6,})/) || u.match(/youtube\.com\/live\/([\w-]{6,})/);
+  return m ? "https://www.youtube.com/embed/"+m[1]+"?autoplay=1" : u;
+}
+async function loadChannel(){
+  const { data } = await sb.from("settings").select("*");
+  const s = {}; (data||[]).forEach(r=>s[r.key]=r.value);
+  const c = s.sonne_channel||{}; $("cOn").checked=!!c.enabled; $("cName").value=c.name||"قناة Sonne"; $("cCat").value=c.cat||"قناة Sonne"; $("cUrl").value=c.url||"";
+  const t = s.ticker||{}; $("tOn").checked=!!t.enabled; $("tText").value=t.text||"";
+}
+$("bSaveCh").onclick = async ()=>{
+  const url = toEmbed($("cUrl").value.trim());
+  const value = { enabled:$("cOn").checked, name:$("cName").value.trim()||"قناة Sonne", cat:$("cCat").value.trim()||"قناة Sonne", url, yt:/youtube\.com\/embed\//.test(url) };
+  const { error } = await sb.from("settings").upsert({ key:"sonne_channel", value });
+  msg(error?("خطأ: "+error.message):"تم حفظ القناة"); $("cUrl").value=url;
+};
+$("bSaveTick").onclick = async ()=>{
+  const { error } = await sb.from("settings").upsert({ key:"ticker", value:{ enabled:$("tOn").checked, text:$("tText").value.trim() } });
+  msg(error?("خطأ: "+error.message):"تم حفظ الشريط");
+};
+/* ---------- قنوات المؤثرين ---------- */
+let creators = [];
+function ytEmbed(v){
+  v = (v||"").trim();
+  let m = v.match(/[?&]list=([\w-]+)/); if(m) return "https://www.youtube.com/embed/videoseries?list="+m[1];
+  m = v.match(/(UC[\w-]{22})/); if(m) return "https://www.youtube.com/embed/videoseries?list=UU"+m[1].slice(2);
+  return null;
+}
+async function saveCreators(){
+  const { error } = await sb.from("settings").upsert({ key:"creators", value:creators });
+  if(error){ msg("خطأ: "+error.message); return false; } return true;
+}
+async function loadCreators(){
+  const { data, error } = await sb.from("settings").select("value").eq("key","creators").maybeSingle();
+  if(error){ msg("خطأ: "+error.message); return; }
+  creators = Array.isArray(data && data.value) ? data.value : [];
+  renderCreators();
+}
+function renderCreators(){
+  $("crCount").textContent = creators.filter(c=>c.active).length;
+  const box = $("crList"); box.innerHTML = creators.length ? "" : '<p class="note">لا توجد قنوات مؤثرين بعد.</p>';
+  creators.forEach((c,i)=>{
+    const d = document.createElement("div"); d.className="ad";
+    d.innerHTML = (c.logo?'<img src="'+esc(c.logo)+'">':'')+'<div class="x"><b>'+esc(c.name)+'</b><small>'+esc(c.signed?("الاتفاقية: "+c.signed):"")+'</small></div>'+
+      '<span class="pill '+(c.active?'on':'')+'">'+(c.active?'ظاهرة':'متوقفة')+'</span>';
+    const t = document.createElement("button"); t.className="btn"; t.textContent = c.active?"إيقاف":"تشغيل";
+    t.onclick = async ()=>{ c.active=!c.active; if(await saveCreators()) renderCreators(); };
+    const e = document.createElement("button"); e.className="btn"; e.textContent="تعديل";
+    e.onclick = ()=>{ $("crId").value=i; $("crName").value=c.name; $("crYt").value=c.yt_input||""; $("crLogo").value=c.logo||""; $("crDate").value=c.signed||""; $("crOn").checked=!!c.active; window.scrollTo(0,0); };
+    const x = document.createElement("button"); x.className="btn danger"; x.textContent="حذف";
+    x.onclick = async ()=>{ if(confirm("حذف قناة "+c.name+"؟")){ creators.splice(i,1); if(await saveCreators()) renderCreators(); } };
+    d.append(t,e,x); box.appendChild(d);
+  });
+}
+function clearCr(){ ["crId","crName","crYt","crLogo","crDate"].forEach(i=>$(i).value=""); $("crOn").checked=true; $("crPrev").innerHTML=""; }
+$("bNewCr").onclick = clearCr;
+$("bTestCr").onclick = ()=>{
+  const u = ytEmbed($("crYt").value);
+  $("crPrev").innerHTML = u ? '<iframe src="'+esc(u)+'" style="width:100%;max-width:560px;aspect-ratio:16/9;border:0;border-radius:10px;margin-top:10px" allow="autoplay; encrypted-media" allowfullscreen></iframe>' : '<p class="note">الرابط غير صالح: ضع معرّف القناة (UC…) أو رابط قائمة تشغيل.</p>';
+};
+$("bSaveCr").onclick = async ()=>{
+  const name = $("crName").value.trim(), url = ytEmbed($("crYt").value);
+  if(!name){ msg("اكتب اسم القناة"); return; }
+  if(!url){ msg("رابط يوتيوب غير صالح"); return; }
+  const row = { name, url, yt:true, yt_input:$("crYt").value.trim(), logo:$("crLogo").value.trim()||null, signed:$("crDate").value||null, active:$("crOn").checked, cat:"القنوات المؤسِّسة" };
+  const id = $("crId").value;
+  if(id!=="") creators[+id] = row; else creators.push(row);
+  if(await saveCreators()){ msg("تم حفظ القناة"); clearCr(); renderCreators(); }
+};
+$("bCalc").onclick = async ()=>{
+  const rev = +$("crRev").value || 0;
+  const { data, error } = await sb.rpc("tv_stats", { days:30 });
+  if(error){ msg("خطأ: "+error.message); return; }
+  const total = (data.channels||[]).reduce((a,x)=>a+(+x.minutes||0),0) || 1;
+  const rows = creators.map(c=>{
+    const ch = (data.channels||[]).find(x=>x.channel===c.name); const min = ch ? +ch.minutes : 0;
+    const share = min/total; return [c.name, (min/60).toFixed(1), (share*100).toFixed(1)+"%", (0.5*rev*share).toFixed(2)+" €"];
+  });
+  $("tShare").innerHTML = "<tr><th>القناة</th><th>ساعات المشاهدة</th><th>الحصة</th><th>نصيب المؤثر</th></tr>"+
+    (rows.length ? rows.map(r=>"<tr>"+r.map(c=>"<td>"+esc(c)+"</td>").join("")+"</tr>").join("") : '<tr><td colspan="4" class="note">لا توجد قنوات مؤثرين بعد</td></tr>');
+};
+start();
+</script>
+</body>
+</html>
