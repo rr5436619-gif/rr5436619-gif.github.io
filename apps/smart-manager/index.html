@@ -186,7 +186,7 @@ footer a{color:var(--mu)}
   </div>
   <div class="card">
     <h2>شروط الاستخدام وحماية البيانات</h2>
-    <p class="muted" style="line-height:1.8">هذا البرنامج مرخّص للاستخدام على جهاز واحد لكل كود تفعيل، ولا يجوز نسخه أو بيعه. كل بيانات محلك تبقى على جهازك ولا تُرسل إلى أي خادم. عند التفعيل يُرسل كود الترخيص فقط إلى Polar للتحقق منه. إذا فعّلت الذكاء الاصطناعي، تُرسل الجملة التي تكتبها وقائمة منتجاتك إلى Anthropic لفهمها. الشراء والفاتورة وحق الإرجاع عبر Polar (polar.sh) بصفته البائع الرسمي.<br>
+    <p class="muted" style="line-height:1.8">هذا البرنامج مرخّص للاستخدام على جهاز واحد لكل كود تفعيل، ولا يجوز نسخه أو بيعه. كل بيانات محلك تبقى على جهازك ولا تُرسل إلى أي خادم. عند التفعيل يُرسل كود الترخيص فقط إلى Polar للتحقق منه. إذا فعّلت الذكاء الاصطناعي، تُرسل الجملة التي تكتبها وقائمة منتجاتك إلى Anthropic لفهمها. الدفع أونلاين متوقف مؤقتاً، والطلب عبر واتساب. البائع هو Rabie Al Mehtar – Sonne Apps.<br>
     المطوّر وصاحب الحقوق: Rabie Al Mehtar — Sonne Apps، Berlin. <span id="devMail"></span></p>
   </div>
 </section>
@@ -202,7 +202,7 @@ const CONFIG = {
   appId: 'smart-manager',
   trialDays: 7,
   polarOrgId: '1f421f53-8933-4f0c-8958-b93486fba166',
-  buyUrl: 'https://buy.polar.sh/polar_cl_aIjH1DHqoQEaY3gD5fqZyFbPl7UBBgtsbhm1C0e2Od4',
+  buyUrl: 'https://wa.me/4917631467103?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%B7%D9%84%D8%A8%20%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%3A%20%D9%85%D8%AF%D9%8A%D8%B1%20%D8%A7%D9%84%D8%A3%D8%B9%D9%85%D8%A7%D9%84%20%D8%A7%D9%84%D8%B0%D9%83%D9%8A',
   devEmail: 'rabihalmehtar33@gmail.com',
   aiModel: 'claude-haiku-5-5'
 };
@@ -250,7 +250,7 @@ function licState(){
   return{s:'exp',t:'انتهت التجربة — اضغط للتفعيل'};
 }
 function canWrite(){return licState().s!=='exp'}
-function guard(){if(canWrite())return true;closeM();openM(`<h3>انتهت فترة التجربة المجانية</h3><p>بياناتك محفوظة، وتستطيع عرضها وتصديرها. لإضافة مبيعات وبضاعة جديدة، اشترِ كود التفعيل وأدخله في الإعدادات.</p><div class="row"><button class="btn" onclick="buy()">اشترِ الآن</button><button class="btn gh" onclick="closeM();go('set')">لدي كود</button></div>`);return false}
+function guard(){if(canWrite())return true;closeM();openM(`<h3>انتهت فترة التجربة المجانية</h3><p>بياناتك محفوظة، وتستطيع عرضها وتصديرها. لإضافة مبيعات وبضاعة جديدة، اشترِ كود التفعيل وأدخله في الإعدادات.</p><div class="row"><button class="btn" onclick="buy()">اطلب عبر واتساب</button><button class="btn gh" onclick="closeM();go('set')">لدي كود</button></div>`);return false}
 function buy(){if(!CONFIG.buyUrl){toast('رابط الشراء غير مضبوط بعد');return}window.open(CONFIG.buyUrl,'_blank')}
 async function polar(path,body){
   const r=await fetch('https://api.polar.sh/v1/customer-portal/license-keys/'+path,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(body)});
@@ -269,7 +269,7 @@ async function activate(){
     else if(a.st===403){const d=JSON.stringify(a.j);
       if(/limit/i.test(d)){out.textContent='هذا الكود مستعمل من قبل على جهاز آخر.';return}
       if(!/not.*(require|support)|does not/i.test(d)){out.textContent='الكود غير صالح.';return}}
-    else{out.textContent='الكود غير صحيح. انسخه كما هو من رسالة Polar.';return}
+    else{out.textContent='الكود غير صحيح. انسخه كما هو من رسالة الشراء.';return}
     const v=await polar('validate',Object.assign({key,organization_id:CONFIG.polarOrgId},act?{activation_id:act}:{}));
     if(v.st===200&&v.j.status==='granted'){L.key=key;L.act=act;L.ok=true;L.last=Date.now();saveL();out.textContent='';toast('تم التفعيل ✓ شكراً لك');renderAll()}
     else out.textContent='الكود غير فعّال (ربما أُلغي الشراء).';
@@ -454,8 +454,8 @@ function renderRep(){
 function renderSet(){
   const ls=licState();
   $('#licCard').innerHTML=`<h2>الترخيص</h2><p><b>${ls.t}</b></p>`+(ls.s==='ok'?`<p class="muted">الكود: ${esc(L.key.slice(0,10))}…</p>`:
-   `<p class="muted">بعد الدفع في Polar يصلك بريد. اضغط فيه على <b>View order</b> لترى الكود، ثم انسخه هنا.</p>
-    <div class="row"><button class="btn" onclick="buy()">اشترِ الآن</button></div>
+   `<p class="muted">الدفع أونلاين متوقف مؤقتاً. اطلب عبر واتساب، وعندما يصلك الكود انسخه هنا.</p>
+    <div class="row"><button class="btn" onclick="buy()">اطلب عبر واتساب</button></div>
     <label>كود التفعيل</label><div class="row"><input id="licKey" placeholder="SMART-…" style="flex:1"><button class="btn" onclick="activate()">تفعيل</button></div><div id="licMsg" class="low" style="margin-top:6px"></div>`);
   if(document.activeElement&&document.activeElement.closest('#p-set .card:not(#licCard)'))return;
   $('#sName').value=S.shop.name;$('#sAddr').value=S.shop.addr;$('#sPhone').value=S.shop.phone;$('#sCur').value=S.shop.cur;$('#sVat').value=S.shop.vat;$('#sNote').value=S.shop.note;$('#sAi').value=S.aiKey||'';

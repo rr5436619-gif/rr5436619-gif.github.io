@@ -246,15 +246,15 @@ td select{min-height:36px;padding:4px 6px;font-size:14px}
   </div>
 </section>
 <p class="note" id="sampleNote">البيانات الحالية أمثلة توضيحية. <button class="ghost sm" id="wipe">ابدأ بمتجر فارغ</button></p>
-<p class="note" style="margin-top:30px">مدير المتجر الذكي — Sonne Apps · © 2026 Rabie Al Mehtar. جميع الحقوق محفوظة. <a href="https://buy.polar.sh/polar_cl_q4gXWEnbMdWXen1ZRxhZu6CPSfC9WYWFgkIEm3ggWcl" target="_blank" rel="noopener">اشترِ الترخيص (49 $)</a></p>
+<p class="note" style="margin-top:30px">مدير المتجر الذكي — Sonne Apps · © 2026 Rabie Al Mehtar. جميع الحقوق محفوظة. <a href="https://wa.me/4917631467103?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%B7%D9%84%D8%A8%20%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%3A%20%D9%85%D8%AF%D9%8A%D8%B1%20%D8%A7%D9%84%D9%85%D8%AA%D8%AC%D8%B1%20%D8%A7%D9%84%D8%B0%D9%83%D9%8A" target="_blank" rel="noopener">اشترِ الترخيص (49 $)</a></p>
 </main>
 <div id="lic" style="position:fixed;inset:0;background:#000c;display:none;align-items:center;justify-content:center;padding:16px;z-index:30"><div class="box" style="max-width:460px;width:100%">
   <h3 style="margin-top:0" id="licT">تفعيل مدير المتجر الذكي</h3>
   <p id="licP">انتهت فترة التجربة المجانية. بياناتك محفوظة في هذا المتصفح. اشترِ كود التفعيل ثم أدخله هنا.</p>
-  <p class="note">بعد الدفع يصلك بريد من Polar. اضغط فيه على View order لترى الكود، ثم انسخه هنا.</p>
+  <p class="note">الدفع أونلاين متوقف مؤقتاً. اطلب عبر واتساب، وعندما يصلك الكود انسخه هنا.</p>
   <div class="row"><input id="licKey" placeholder="STORE-…" style="flex:1"><button id="licBtn">تفعيل</button></div>
   <div id="licMsg" class="note" style="margin-top:6px;color:var(--red)"></div>
-  <div class="row" style="margin-top:12px"><a class="btn red" id="licBuy" target="_blank" rel="noopener">اشترِ الآن (49 $)</a><button class="ghost" id="licClose" style="display:none">لاحقًا</button></div>
+  <div class="row" style="margin-top:12px"><a class="btn red" id="licBuy" target="_blank" rel="noopener">اطلب عبر واتساب (49 $)</a><button class="ghost" id="licClose" style="display:none">لاحقًا</button></div>
 </div></div>
 <div id="modal"><div class="box"><pre id="mdT" class="out" style="font-family:inherit"></pre><div class="row" style="margin-top:10px"><button id="mdCopy">نسخ</button><button class="ghost" id="mdClose">إغلاق</button></div></div></div>
 
@@ -461,7 +461,7 @@ function keyAI(){let k='';try{k=localStorage.getItem('ssm_key')||''}catch(e){}if
     return{text:'انتهت المحاولات.'}}}
 $('#keyBtn').onclick=()=>{const v=$('#keyIn').value.trim();try{localStorage.setItem('ssm_key',v)}catch(e){}$('#keyIn').value='';AI=keyAI();document.body.classList.toggle('ai-off',!AI);$('#aiNote').textContent=AI?'المدير الذكي جاهز.':'لم يُحفظ مفتاح.'};
 /* ---------- الترخيص (نسخة البيع فقط) ---------- */
-const LIC={days:7,org:'1f421f53-8933-4f0c-8958-b93486fba166',buy:'https://buy.polar.sh/polar_cl_q4gXWEnbMdWXen1ZRxhZu6CPSfC9WYWFgkIEm3ggWcl'};
+const LIC={days:7,org:'1f421f53-8933-4f0c-8958-b93486fba166',buy:'https://wa.me/4917631467103?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%B7%D9%84%D8%A8%20%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%3A%20%D9%85%D8%AF%D9%8A%D8%B1%20%D8%A7%D9%84%D9%85%D8%AA%D8%AC%D8%B1%20%D8%A7%D9%84%D8%B0%D9%83%D9%8A'};
 let L=null, SELLMODE=false;
 const saveL=()=>{try{localStorage.setItem('ssm_lic',JSON.stringify(L))}catch(e){}};
 function licLoad(){try{L=JSON.parse(localStorage.getItem('ssm_lic'))}catch(e){}if(!L){L={start:Date.now(),key:'',act:'',ok:false,last:0,dev:uid('d')};saveL()}}
@@ -475,7 +475,7 @@ async function activate(){const key=$('#licKey').value.trim(),out=$('#licMsg');i
   try{let act='';const a=await polar('activate',{key,organization_id:LIC.org,label:'Store '+L.dev});
     if(a.st===200||a.st===201)act=a.j.id||'';
     else if(a.st===403){const d=JSON.stringify(a.j);if(/limit/i.test(d)){out.textContent='هذا الكود مستعمل من قبل على جهاز آخر.';return}if(!/not.*(require|support)|does not/i.test(d)){out.textContent='الكود غير صالح.';return}}
-    else{out.textContent='الكود غير صحيح. انسخه كما هو من رسالة Polar.';return}
+    else{out.textContent='الكود غير صحيح. انسخه كما هو من رسالة الشراء.';return}
     const v=await polar('validate',Object.assign({key,organization_id:LIC.org},act?{activation_id:act}:{}));
     if(v.st===200&&v.j.status==='granted'){Object.assign(L,{key,act,ok:true,last:Date.now()});saveL();out.textContent='';licUI()}
     else out.textContent='الكود غير فعّال (ربما أُلغي الشراء).'}

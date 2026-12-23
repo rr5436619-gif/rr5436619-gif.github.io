@@ -658,7 +658,7 @@ render();
 <div id="swLock"><div id="swBox"></div></div>
 <script>
 (function(){
-const APP='فن الحرب للأعمال',PFX='AOW',BUY='https://buy.polar.sh/polar_cl_C5cvLeXIQ2534FV8p5WzAka6SXH6zATIXA0WQ3ZJsd7',ORG='1f421f53-8933-4f0c-8958-b93486fba166',DATA_KEY='artofwar_v1';
+const APP='فن الحرب للأعمال',PFX='AOW',BUY='https://wa.me/4917631467103?text=%D9%85%D8%B1%D8%AD%D8%A8%D8%A7%D9%8B%D8%8C%20%D8%A3%D8%B1%D9%8A%D8%AF%20%D8%B7%D9%84%D8%A8%20%D8%AA%D8%B7%D8%A8%D9%8A%D9%82%3A%20%D9%81%D9%86%20%D8%A7%D9%84%D8%AD%D8%B1%D8%A8%20%D9%84%D9%84%D8%A3%D8%B9%D9%85%D8%A7%D9%84',ORG='1f421f53-8933-4f0c-8958-b93486fba166',DATA_KEY='artofwar_v1';
 const TRIAL=7,RECHECK=3*864e5,GRACE=10*864e5,LK='sonne_lic_'+PFX;
 let L={start:Date.now(),key:'',ok:false,checked:0,okAt:0};
 try{const r=localStorage.getItem(LK);if(r)L=Object.assign(L,JSON.parse(r))}catch(e){}
@@ -674,9 +674,9 @@ function box(){
  const tl=left();
  return `<div style="font-size:40px">${tl>0?'🎁':'🔒'}</div><h2>${tl>0?'اشترك في '+APP:'انتهت التجربة المجانية'}</h2>
  <p>${tl>0?'بقي من تجربتك المجانية '+tl+(tl===1?' يوم':' أيام')+'.':'لمتابعة استخدام '+APP+' اشترك بـ 4,99 $ شهرياً (في أوروبا 4,99 €). بياناتك محفوظة على جهازك ولن تضيع.'}</p>
- <a class="buy" href="${BUY}" target="_blank" rel="noopener">اشترك الآن · 4,99 $ شهرياً</a>
- <p class="small">دفع آمن عبر Polar · إلغاء في أي وقت</p>
- <p style="font-size:14px">بعد الدفع يصلك <b>مفتاح الاشتراك</b> (يبدأ بـ ${PFX}) على بريدك. ألصقه هنا:</p>
+ <a class="buy" href="${BUY}" target="_blank" rel="noopener">اطلب عبر واتساب · 4,99 $ شهرياً</a>
+ <p class="small">الدفع أونلاين متوقف مؤقتاً · إلغاء في أي وقت</p>
+ <p style="font-size:14px">عندك <b>مفتاح اشتراك</b> (يبدأ بـ ${PFX})؟ ألصقه هنا:</p>
  <div class="row"><input id="swKey" placeholder="${PFX}-XXXX-XXXX" autocomplete="off"><button id="swGo">تفعيل</button></div><p id="swMsg" style="font-size:13.5px"></p>
  ${tl>0?'<button class="ghost" id="swX">متابعة التجربة</button>':'<button class="ghost" id="swExp">تنزيل نسخة من بياناتي</button>'}`;
 }
